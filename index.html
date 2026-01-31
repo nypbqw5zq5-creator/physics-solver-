@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Physics Pro | Ultimate Solver</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Armenian:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-w: 280px;
+            --bg: #f0f2f5; --card: #ffffff; --text: #1e293b; --sec: #64748b;
+            --accent: #2563eb; --hover: #f1f5f9; --br: 16px; --success: #10b981;
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --sec: #94a3b8; --accent: #38bdf8; --hover: #334155;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Noto Sans Armenian', sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; transition: 0.3s; }
+
+        /* --- SIDEBAR --- */
+        nav {
+            width: var(--sidebar-w); background: var(--card); border-right: 1px solid rgba(0,0,0,0.1);
+            display: flex; flex-direction: column; padding: 25px; position: fixed; height: 100%; z-index: 100;
+        }
+        .logo { font-size: 1.6rem; font-weight: 800; color: var(--accent); margin-bottom: 35px; display: flex; align-items: center; gap: 10px; }
+        .menu-item {
+            padding: 14px 18px; border-radius: 12px; cursor: pointer; margin-bottom: 8px;
+            color: var(--sec); font-weight: 600; transition: 0.2s; display: flex; align-items: center; gap: 12px;
+        }
+        .menu-item:hover, .menu-item.active { background: var(--hover); color: var(--accent); }
+        .cat-label { font-size: 0.7rem; text-transform: uppercase; color: var(--sec); margin: 15px 0 8px 15px; letter-spacing: 1px; }
+
+        /* --- CONTENT --- */
+        main { flex: 1; margin-left: var(--sidebar-w); padding: 40px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .section { display: none; animation: fadeIn 0.4s ease; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- CALC GRID --- */
+        .calc-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; }
+        .card { background: var(--card); padding: 30px; border-radius: var(--br); box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .scroll-v { max-height: 65vh; overflow-y: auto; padding-right: 15px; }
+        
+        .input-group { margin-bottom: 18px; }
+        .input-group label { display: block; font-size: 0.85rem; margin-bottom: 6px; font-weight: 600; color: var(--sec); }
+        .input-box { display: flex; background: var(--bg); padding: 10px 15px; border-radius: 10px; align-items: center; border: 2px solid transparent; transition: 0.2s; }
+        .input-box:focus-within { border-color: var(--accent); background: var(--card); }
+        input { background: none; border: none; color: var(--text); outline: none; width: 100%; font-size: 1rem; font-weight: 600; }
+        .unit { font-size: 0.75rem; color: var(--accent); font-weight: 800; min-width: 60px; text-align: right; }
+
+        .btn-solve { width: 100%; padding: 18px; background: var(--accent); color: white; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; margin-top: 20px; font-size: 1rem; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+        .btn-clear { width: 100%; padding: 12px; background: none; color: var(--sec); border: 2px solid var(--sec); border-radius: 12px; cursor: pointer; margin-top: 10px; font-weight: 600; }
+
+        /* --- RESULTS --- */
+        .res-card { border-left: 6px solid var(--success); background: var(--card); padding: 20px; border-radius: 12px; margin-bottom: 15px; animation: slideIn 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        @keyframes slideIn { from { transform: translateX(-20px); opacity: 0; } }
+        .formula-box { display: inline-block; background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 6px 12px; border-radius: 6px; font-family: monospace; font-weight: 700; margin: 10px 0; }
+
+        .lang-switch { display: flex; gap: 5px; background: var(--hover); padding: 5px; border-radius: 10px; }
+        .lang-btn { padding: 6px 12px; border: none; background: none; cursor: pointer; border-radius: 7px; font-weight: 700; color: var(--sec); }
+        .lang-btn.active { background: var(--accent); color: white; }
+
+        @media (max-width: 1100px) {
+            .calc-layout { grid-template-columns: 1fr; }
+            nav { width: 80px; padding: 15px; }
+            .logo span, .menu-item span, .cat-label { display: none; }
+            main { margin-left: 80px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo">⚛️ <span>PhysPro</span></div>
+    
+    <div class="cat-label" id="m-label-main">Main</div>
+    <div class="menu-item active" onclick="showTab('calc', this)">📊 <span id="m-calc">Calculator</span></div>
+    <div class="menu-item" onclick="showTab('lib', this)">📚 <span id="m-lib">Formulas</span></div>
+    <div class="menu-item" onclick="showTab('const', this)">🌍 <span id="m-const">Constants</span></div>
+    
+    <div class="cat-label" id="m-label-settings">Settings</div>
+    <div class="menu-item" onclick="toggleTheme()">🌓 <span id="m-theme">Theme</span></div>
+</nav>
+
+<main>
+    <header>
+        <h1 id="page-title">Smart Solver</h1>
+        <div class="lang-switch">
+            <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+            <button class="lang-btn" onclick="setLang('en')">EN</button>
+            <button class="lang-btn" onclick="setLang('am')">AM</button>
+        </div>
+    </header>
+
+    <div id="tab-calc" class="section active">
+        <div class="calc-layout">
+            <div class="card">
+                <h3 id="label-given" style="margin-bottom:20px">Known Parameters</h3>
+                <div class="scroll-v" id="inputGrid"></div>
+                <button class="btn-solve" onclick="solvePhysics()" id="btn-run">Calculate Everything</button>
+                <button class="btn-clear" onclick="clearFields()" id="btn-clr">Clear All</button>
+            </div>
+            <div id="outputArea">
+                <div class="card" style="text-align:center; color:var(--sec)" id="welcome-msg">
+                    <img src="https://cdn-icons-png.flaticon.com/512/167/167707.png" width="80" style="opacity: 0.2; margin-bottom: 20px;">
+                    <p id="msg-start">Enter initial values and the system will find all possible variables using physics laws.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-lib" class="section">
+        <div class="card">
+            <h2 id="lib-title">Physics Encyclopedia</h2>
+            <div id="lib-list" style="margin-top:20px"></div>
+        </div>
+    </div>
+
+    <div id="tab-const" class="section">
+        <div class="card">
+            <h2 id="const-title">Universal Constants</h2>
+            <div id="const-list" style="margin-top:20px"></div>
+        </div>
+    </div>
+</main>
+
+<script>
+const DICTIONARY = {
+    ru: {
+        calc: "Калькулятор", lib: "База формул", const: "Константы", theme: "Сменить тему",
+        given: "Известные данные", run: "Рассчитать всё", clr: "Очистить", welcome: "Введите данные, чтобы система начала анализ.",
+        found: "Найдено", formula: "Формула", result: "Результат",
+        vars: {
+            s:"Путь", dx:"Перемещение", t:"Время", v:"Скорость", v_avg:"Ср. скорость", v0:"Нач. скорость", a:"Ускорение", a_c:"Центростр. ускорение", r:"Радиус",
+            m:"Масса", V:"Объем", rho:"Плотность", n_mol:"Кол-во вещества", M_mol:"Молярная масса", n_conc:"Концентрация молекул",
+            F:"Сила", Fg:"Сила тяжести", P_w:"Вес тела", F_el:"Сила упругости", F_fr:"Сила трения", F_univ:"Всемирное тяготение", F_am:"Сила Ампера", F_lor:"Сила Лоренца",
+            p_pres:"Давление", S_area:"Площадь", A_work:"Работа", N_pow:"Мощность", Ek:"Кин. энергия", Ep:"Пот. энергия", E_full:"Полная энергия",
+            Q_heat:"Теплота", T_temp:"Температура", dT:"Δ Температуры", c_spec:"Уд. теплоемкость", L_vap:"Уд. тепл. парообр.", lambda_m:"Уд. тепл. плавления",
+            I_cur:"Сила тока", U_volt:"Напряжение", R_res:"Сопротивление", q_char:"Заряд", C_cap:"Электроемкость", L_ind:"Индуктивность", B_ind:"Магн. индукция",
+            l_len:"Длина проводника", rho_res:"Уд. сопротивление"
+        }
+    },
+    en: {
+        calc: "Calculator", lib: "Formula Hub", const: "Constants", theme: "Dark Mode",
+        given: "Input Variables", run: "Solve Everything", clr: "Clear All", welcome: "Input any values to let the AI analyze the relations.",
+        found: "Found", formula: "Formula", result: "Result",
+        vars: {
+            s:"Distance", dx:"Displacement", t:"Time", v:"Velocity", v_avg:"Avg. Velocity", v0:"Initial Velocity", a:"Acceleration", a_c:"Centripetal Accel.", r:"Radius",
+            m:"Mass", V:"Volume", rho:"Density", n_mol:"Mole Amount", M_mol:"Molar Mass", n_conc:"Concentration",
+            F:"Force", Fg:"Gravity", P_w:"Weight", F_el:"Elastic Force", F_fr:"Friction", F_univ:"Universal Gravity", F_am:"Ampere Force", F_lor:"Lorentz Force",
+            p_pres:"Pressure", S_area:"Surface Area", A_work:"Work", N_pow:"Power", Ek:"Kinetic Energy", Ep:"Potential Energy", E_full:"Total Energy",
+            Q_heat:"Heat", T_temp:"Temperature", dT:"Δ Temperature", c_spec:"Specific Heat", L_vap:"Vaporization Heat", lambda_m:"Fusion Heat",
+            I_cur:"Current", U_volt:"Voltage", R_res:"Resistance", q_char:"Charge", C_cap:"Capacitance", L_ind:"Inductance", B_ind:"Magnetic Field",
+            l_len:"Wire Length", rho_res:"Resistivity"
+        }
+    },
+    am: {
+        calc: "Հաշվիչ", lib: "Բանաձևեր", const: "Հաստատուններ", theme: "Գիշերային ռեժիմ",
+        given: "Տվյալներ", run: "Հաշվել ամենը", clr: "Մաքրել", welcome: "Մուտքագրեք տվյալները համակարգի վերլուծության համար:",
+        found: "Գտնված է", formula: "Բանաձև", result: "Արդյունք",
+        vars: {
+            s:"Ճանապարհ", dx:"Տեղափոխություն", t:"Ժամանակ", v:"Արագություն", v_avg:"Միջին արագություն", v0:"Սկզբնական արագություն", a:"Արագացում", a_c:"Կենտրոնաձիգ արագացում", r:"Շառավիղ",
+            m:"Զանգված", V:"Ծավալ", rho:"Խտություն", n_mol:"Նյութի քանակ", M_mol:"Մոլային զանգված", n_conc:"Կոնցենտրացիա",
+            F:"Ուժ", Fg:"Ծանրության ուժ", P_w:"Կշիռ", F_el:"Առաձգականության ուժ", F_fr:"Շփման ուժ", F_univ:"Տիեզերական ձգողություն", F_am:"Ամպերի ուժ", F_lor:"Լորենցի ուժ",
+            p_pres:"Ճնշում", S_area:"Մակերես", A_work:"Աշխատանք", N_pow:"Հզորություն", Ek:"Կինետիկ էներգիա", Ep:"Պոտենցիալ էներգիա", E_full:"Լրիվ էներգիա",
+            Q_heat:"Ջերմաքանակ", T_temp:"Ջերմաստիճան", dT:"Δ Ջերմաստիճան", c_spec:"Տեսակարար ջերմունակություն", L_vap:"Շոգեգոյացման ջերմություն", lambda_m:"Հալման ջերմություն",
+            I_cur:"Հոսանքի ուժ", U_volt:"Լարում", R_res:"Դիմադրություն", q_char:"Լիցք", C_cap:"Ունակություն", L_ind:"Ինդուկտիվություն", B_ind:"Մագնիսական ինդուկցիա",
+            l_len:"Հաղորդալարի երկարություն", rho_res:"Տեսակարար դիմադրություն"
+        }
+    }
+};
+
+
+const PHYSICS_CORE = {
+    units: {
+        s:"m", dx:"m", t:"s", v:"m/s", v_avg:"m/s", v0:"m/s", a:"m/s²", a_c:"m/s²", r:"m", m:"kg", V:"m³", rho:"kg/m³", n_mol:"mol", M_mol:"kg/mol", n_conc:"m⁻³",
+        F:"N", Fg:"N", P_w:"N", F_el:"N", F_fr:"N", F_univ:"N", F_am:"N", F_lor:"N", p_pres:"Pa", S_area:"m²", A_work:"J", N_pow:"W", Ek:"J", Ep:"J", E_full:"J",
+        Q_heat:"J", T_temp:"K", dT:"K", c_spec:"J/(kg·K)", L_vap:"J/kg", lambda_m:"J/kg", I_cur:"A", U_volt:"V", R_res:"Ω", q_char:"C", C_cap:"F", L_ind:"H", B_ind:"T", l_len:"m", rho_res:"Ω·m"
+    },
+    formulas: [
+        { out: 'v', in: ['s','t'], run: d => d.s/d.t, eq: "v = s / t" },
+        { out: 's', in: ['v','t'], run: d => d.v*d.t, eq: "s = v * t" },
+        { out: 'F', in: ['m','a'], run: d => d.m*d.a, eq: "F = m * a" },
+        { out: 'Fg', in: ['m'], run: d => d.m*9.81, eq: "F_g = m * g" },
+        { out: 'P_w', in: ['m'], run: d => d.m*9.81, eq: "P = m * g" },
+        { out: 'R_res', in: ['U_volt','I_cur'], run: d => d.U_volt/d.I_cur, eq: "R = U / I" },
+        { out: 'U_volt', in: ['I_cur','R_res'], run: d => d.I_cur*d.R_res, eq: "U = I * R" },
+        { out: 'R_res', in: ['rho_res','l_len','S_area'], run: d => d.rho_res*(d.l_len/d.S_area), eq: "R = ρ * (l / S)" },
+        { out: 'p_pres', in: ['F','S_area'], run: d => d.F/d.S_area, eq: "p = F / S" },
+        { out: 'Ek', in: ['m','v'], run: d => 0.5*d.m*d.v**2, eq: "E_k = (m * v²) / 2" },
+        { out: 'Q_heat', in: ['c_spec','m','dT'], run: d => d.c_spec*d.m*d.dT, eq: "Q = c * m * ΔT" },
+        { out: 'a_c', in: ['v','r'], run: d => (d.v**2)/d.r, eq: "a_c = v² / r" }
+    ]
+};
+
+let currentLang = 'ru';
+
+function setLang(l) {
+    currentLang = l;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.innerText.toLowerCase() === l));
+    refreshUI();
+}
+
+function refreshUI() {
+    const t = DICTIONARY[currentLang];
+    document.getElementById('m-calc').innerText = t.calc;
+    document.getElementById('m-lib').innerText = t.lib;
+    document.getElementById('m-const').innerText = t.const;
+    document.getElementById('label-given').innerText = t.given;
+    document.getElementById('btn-run').innerText = t.run;
+    document.getElementById('btn-clr').innerText = t.clr;
+    document.getElementById('msg-start').innerText = t.welcome;
+
+    const grid = document.getElementById('inputGrid');
+    const saved = {}; 
+    grid.querySelectorAll('input').forEach(i => saved[i.id] = i.value);
+    
+    grid.innerHTML = '';
+    for (let key in PHYSICS_CORE.units) {
+        grid.innerHTML += `
+            <div class="input-group">
+                <label>${t.vars[key]} (${key})</label>
+                <div class="input-box">
+                    <input type="number" id="${key}" value="${saved[key] || ''}" placeholder="0.00">
+                    <span class="unit">${PHYSICS_CORE.units[key]}</span>
+                </div>
+            </div>`;
+    }
+
+    // Library & Constants
+    document.getElementById('lib-list').innerHTML = PHYSICS_CORE.formulas.map(f => `<div class="res-card"><b>${t.vars[f.out] || f.out}</b> <div class="formula-box">${f.eq}</div></div>`).join('');
+    document.getElementById('const-list').innerHTML = `<div class="res-card"><b>g</b> = 9.81 m/s²</div><div class="res-card"><b>R</b> = 8.31 J/(mol·K)</div><div class="res-card"><b>G</b> = 6.67 × 10⁻¹¹ N·m²/kg²</div>`;
+}
+
+function solvePhysics() {
+    let data = { g: 9.81 };
+    document.querySelectorAll('input').forEach(i => { if(i.value !== "") data[i.id] = parseFloat(i.value); });
+
+    let steps = [];
+    let progress = true;
+    while(progress) {
+        progress = false;
+        PHYSICS_CORE.formulas.forEach(f => {
+            if(data[f.out] === undefined && f.in.every(dep => data[dep] !== undefined)) {
+                data[f.out] = f.run(data);
+                steps.push({ var: f.out, formula: f.eq, val: data[f.out] });
+                progress = true;
+            }
+        });
+    }
+
+    const output = document.getElementById('outputArea');
+    const t = DICTIONARY[currentLang];
+    if(steps.length === 0) {
+        output.innerHTML = `<div class="card">${t.welcome}</div>`;
+        return;
+    }
+
+    output.innerHTML = `<h3>${t.found}:</h3><br>`;
+    steps.forEach(s => {
+        output.innerHTML += `
+            <div class="res-card">
+                <strong>${t.vars[s.var]} (${s.var})</strong><br>
+                <div class="formula-box">${s.formula}</div><br>
+                ${t.result}: <b>${s.val.toFixed(4)} ${PHYSICS_CORE.units[s.var]}</b>
+            </div>`;
+    });
+}
+
+function showTab(tab, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+    el.classList.add('active');
+}
+
+function clearFields() { document.querySelectorAll('input').forEach(i => i.value = ''); solvePhysics(); }
+function toggleTheme() { document.body.setAttribute('data-theme', document.body.getAttribute('data-theme') === 'dark' ? '' : 'dark'); }
+
+refreshUI();
+</script>
+</body>
+</html>
